@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>კორპუსის ფინანსური კალკულატორი</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap');
+
+  :root {
+    --bg: #0d1117;
+    --panel: #161b22;
+    --panel-2: #1c2330;
+    --line: #2a3340;
+    --ink: #e6edf3;
+    --muted: #8b98a8;
+    --accent: #4ade80;
+    --accent-dim: #22c55e;
+    --warn: #fbbf24;
+    --neg: #f87171;
+    --blue: #60a5fa;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Manrope', sans-serif;
+    background:
+      radial-gradient(1200px 600px at 80% -10%, rgba(74,222,128,0.06), transparent),
+      radial-gradient(900px 500px at -10% 110%, rgba(96,165,250,0.05), transparent),
+      var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    padding: 32px 20px 64px;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 1240px; margin: 0 auto; }
+
+  header {
+    margin-bottom: 28px;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 20px;
+  }
+  header h1 {
+    font-size: 28px; font-weight: 800; letter-spacing: -0.02em;
+    display: flex; align-items: center; gap: 12px;
+  }
+  header h1 .dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--accent); box-shadow: 0 0 16px var(--accent);
+  }
+  header p { color: var(--muted); font-size: 14px; margin-top: 6px; }
+
+  .grid { display: grid; grid-template-columns: 380px 1fr; gap: 24px; align-items: start; }
+  @media (max-width: 920px) { .grid { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 22px;
+  }
+  .card h2 {
+    font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--muted); font-weight: 700; margin-bottom: 18px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .card h2::before {
+    content: ''; width: 4px; height: 14px; border-radius: 2px; background: var(--accent);
+  }
+
+  .field { margin-bottom: 16px; }
+  .field label {
+    display: flex; justify-content: space-between; align-items: baseline;
+    font-size: 13px; color: var(--ink); font-weight: 600; margin-bottom: 6px;
+  }
+  .field label .hint { color: var(--muted); font-weight: 400; font-size: 11px; }
+  .inputrow { position: relative; display: flex; align-items: center; }
+  .inputrow .prefix, .inputrow .suffix {
+    position: absolute; color: var(--muted); font-size: 13px;
+    font-family: 'JetBrains Mono', monospace; pointer-events: none;
+  }
+  .inputrow .prefix { left: 12px; }
+  .inputrow .suffix { right: 12px; }
+  input[type="number"] {
+    width: 100%;
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    padding: 11px 12px;
+    color: var(--ink);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px; font-weight: 700;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  input.pad-l { padding-left: 26px; }
+  input.pad-r { padding-right: 42px; }
+  input[type="number"]:focus {
+    outline: none; border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(74,222,128,0.12);
+  }
+  input[type="number"]::-webkit-inner-spin-button { opacity: 0.3; }
+
+  .subhead {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em;
+    color: var(--muted); font-weight: 700; margin: 22px 0 12px;
+    padding-top: 16px; border-top: 1px dashed var(--line);
+  }
+  .subhead:first-of-type { border-top: none; padding-top: 0; }
+
+  /* results */
+  .results { display: flex; flex-direction: column; gap: 20px; }
+  .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  @media (max-width: 560px) { .kpis { grid-template-columns: 1fr; } }
+  .kpi {
+    background: linear-gradient(160deg, var(--panel-2), var(--panel));
+    border: 1px solid var(--line); border-radius: 14px; padding: 18px;
+    position: relative; overflow: hidden;
+  }
+  .kpi .k-label { font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: 8px; }
+  .kpi .k-val {
+    font-family: 'JetBrains Mono', monospace; font-size: 24px; font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .kpi .k-sub { font-size: 12px; color: var(--muted); margin-top: 4px; font-family:'JetBrains Mono',monospace; }
+  .kpi.profit .k-val { color: var(--accent); }
+  .kpi.revenue .k-val { color: var(--blue); }
+  .kpi.cost .k-val { color: var(--ink); }
+  .kpi .bar { position: absolute; left: 0; top: 0; height: 3px; }
+  .kpi.profit .bar { background: var(--accent); }
+  .kpi.revenue .bar { background: var(--blue); }
+  .kpi.cost .bar { background: var(--muted); }
+
+  .margin-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 10px; border-radius: 99px; font-size: 12px; font-weight: 700;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table th {
+    text-align: left; color: var(--muted); font-weight: 600; font-size: 11px;
+    text-transform: uppercase; letter-spacing: 0.05em;
+    padding: 8px 10px; border-bottom: 1px solid var(--line);
+  }
+  table th.num, table td.num { text-align: right; font-family: 'JetBrains Mono', monospace; }
+  table td { padding: 9px 10px; border-bottom: 1px solid rgba(42,51,64,0.5); }
+  table tr:last-child td { border-bottom: none; }
+  table tr.total td { font-weight: 700; border-top: 1px solid var(--line); }
+  table tr.total td.num { color: var(--ink); }
+  .row-pos { color: var(--accent); }
+  .row-neg { color: var(--neg); }
+  td .tag { font-size: 10px; color: var(--muted); margin-left: 6px; }
+
+  .note {
+    font-size: 12px; color: var(--muted); line-height: 1.6;
+    background: rgba(251,191,36,0.06); border: 1px solid rgba(251,191,36,0.2);
+    border-radius: 10px; padding: 12px 14px; margin-top: 4px;
+  }
+  .note b { color: var(--warn); }
+
+  .breakdown-bar { height: 12px; border-radius: 6px; overflow: hidden; display: flex; margin: 6px 0 2px; }
+  .breakdown-bar > span { height: 100%; }
+
+  footer-note { display:block; }
+  .disclaimer { font-size: 11px; color: var(--muted); margin-top: 24px; line-height: 1.6; opacity: 0.8; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><span class="dot"></span> კორპუსის ფინანსური კალკულატორი</h1>
+    <p>შეცვალე ცვლადები მარცხნივ — შედეგი მაშინვე გადაითვლება. ყველა ხარჯი და დაშვება რეგულირებადია.</p>
+  </header>
+
+  <div class="grid">
+    <!-- INPUTS -->
+    <div class="card">
+      <h2>ცვლადები</h2>
+
+      <div class="subhead">ნაკვეთი და ფართი</div>
+      <div class="field">
+        <label>მიწის ფართი <span class="hint">კვ.მ</span></label>
+        <div class="inputrow"><input type="number" id="land" value="1900" class="pad-r"><span class="suffix">კვ.მ</span></div>
+      </div>
+      <div class="field">
+        <label>კ-2 კოეფიციენტი <span class="hint">განაშენიანების ინტენს.</span></label>
+        <div class="inputrow"><input type="number" id="k2" value="4.6" step="0.1"></div>
+      </div>
+      <div class="field">
+        <label>გასაყიდი კოეფიციენტი <span class="hint">ნეტო / ბრუტო</span></label>
+        <div class="inputrow"><input type="number" id="sellable" value="0.9" step="0.05" class="pad-r"><span class="suffix">×</span></div>
+      </div>
+      <div class="field">
+        <label>აივნის დანამატი <span class="hint">დამატებითი ფართი %</span></label>
+        <div class="inputrow"><input type="number" id="balcony" value="0.1" step="0.05" class="pad-r"><span class="suffix">×</span></div>
+      </div>
+      <div class="field">
+        <label>ბინის საშ. ზომა <span class="hint">კვ.მ</span></label>
+        <div class="inputrow"><input type="number" id="aptsize" value="60" class="pad-r"><span class="suffix">კვ.მ</span></div>
+      </div>
+
+      <div class="subhead">ფასები</div>
+      <div class="field">
+        <label>გასაყიდი ფასი <span class="hint">$ / კვ.მ</span></label>
+        <div class="inputrow"><span class="prefix">$</span><input type="number" id="price" value="1100" class="pad-l"></div>
+      </div>
+      <div class="field">
+        <label>მიწის ფასი <span class="hint">სულ $</span></label>
+        <div class="inputrow"><span class="prefix">$</span><input type="number" id="landprice" value="2200000" class="pad-l"></div>
+      </div>
+      <div class="field">
+        <label>დოლარის კურსი <span class="hint">GEL/USD</span></label>
+        <div class="inputrow"><input type="number" id="fx" value="2.7" step="0.01"></div>
+      </div>
+
+      <div class="subhead">ხარჯის ნორმები</div>
+      <div class="field">
+        <label>კარკასის ხარჯი <span class="hint">$ / კვ.მ ბრუტო</span></label>
+        <div class="inputrow"><span class="prefix">$</span><input type="number" id="cstruct" value="450" class="pad-l"></div>
+      </div>
+      <div class="field">
+        <label>შიდა/საერთო მოწყობა <span class="hint">$ / კვ.მ ბრუტო</span></label>
+        <div class="inputrow"><span class="prefix">$</span><input type="number" id="cfinish" value="80" class="pad-l"></div>
+      </div>
+      <div class="field">
+        <label>მარკეტინგი <span class="hint">% შემოსავალზე</span></label>
+        <div class="inputrow"><input type="number" id="mkt" value="4" step="0.5" class="pad-r"><span class="suffix">%</span></div>
+      </div>
+      <div class="field">
+        <label>კონტინგენცია <span class="hint">% კარკასზე</span></label>
+        <div class="inputrow"><input type="number" id="cont" value="7" step="0.5" class="pad-r"><span class="suffix">%</span></div>
+      </div>
+
+      <div class="subhead">გადასახადები</div>
+      <div class="field">
+        <label>დღგ განაკვეთი <span class="hint">ეფექტ. უკუთვლა 18/118</span></label>
+        <div class="inputrow"><input type="number" id="vat" value="15.25" step="0.25" class="pad-r"><span class="suffix">%</span></div>
+      </div>
+      <div class="field">
+        <label>მოგების+დივიდენდის გადასახ. <span class="hint">%</span></label>
+        <div class="inputrow"><input type="number" id="ptax" value="20" step="1" class="pad-r"><span class="suffix">%</span></div>
+      </div>
+    </div>
+
+    <!-- RESULTS -->
+    <div class="results">
+      <div class="kpis">
+        <div class="kpi revenue"><span class="bar" style="width:100%"></span>
+          <div class="k-label">შემოსავალი</div>
+          <div class="k-val" id="r-rev">—</div>
+          <div class="k-sub" id="r-rev-sub"></div>
+        </div>
+        <div class="kpi cost"><span class="bar" style="width:100%"></span>
+          <div class="k-label">სულ ხარჯი</div>
+          <div class="k-val" id="r-cost">—</div>
+          <div class="k-sub" id="r-cost-sub"></div>
+        </div>
+        <div class="kpi profit"><span class="bar" style="width:100%"></span>
+          <div class="k-label">წმინდა მოგება (გადასახ. შემდეგ)</div>
+          <div class="k-val" id="r-net">—</div>
+          <div class="k-sub" id="r-margin"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>ფართის და ბინების გათვლა</h2>
+        <table>
+          <tbody id="t-area"></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h2>ხარჯების დაშლა</h2>
+        <div class="breakdown-bar" id="cost-bar"></div>
+        <table>
+          <thead><tr><th>კომპონენტი</th><th class="num">თანხა $</th><th class="num">წილი</th></tr></thead>
+          <tbody id="t-cost"></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h2>მოგების ანგარიში (P&L)</h2>
+        <table>
+          <tbody id="t-pl"></tbody>
+        </table>
+        <div class="note" id="verdict"></div>
+      </div>
+
+      <div class="disclaimer">
+        ციფრები მიახლოებითია და დაშვებებზე დგას. დღგ-ის ჩათვლის ლოგიკაში მშენებლობის ნახევარი (კარკასი ÷ 2) გამოიქვითება — ეს დაშვება ბუღალტერთან გადასამოწმებელია, რადგან ფაქტობრივი ჩათვლა კონკრეტულ კონტრაქტებზეა დამოკიდებული. მოდელი არ ცვლის პროფესიულ ხარჯთაღრიცხვას.
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const ids = ['land','k2','sellable','balcony','aptsize','price','landprice','fx',
+               'cstruct','cfinish','mkt','cont','vat','ptax'];
+
+  const fmt = n => {
+    if (!isFinite(n)) return '—';
+    const neg = n < 0;
+    const s = '$' + Math.abs(Math.round(n)).toLocaleString('en-US');
+    return neg ? '(' + s + ')' : s;
+  };
+  const fmtN = (n,d=0) => isFinite(n) ? Number(n).toLocaleString('en-US',{maximumFractionDigits:d}) : '—';
+
+  function calc() {
+    const v = {};
+    ids.forEach(i => v[i] = parseFloat($(i).value) || 0);
+
+    const gross = v.land * v.k2;                    // ბრუტო ფართი
+    const balMult = 1 + v.balcony;                  // აივნის მულტიპლიკატორი
+    const sellableArea = gross * v.sellable;        // გასაყიდი ფართი (ბინები)
+    const aptCount = Math.ceil(sellableArea * balMult / v.aptsize);
+
+    // შემოსავალი (ორიგინალი ლოგიკა: ბრუტო × sellable × balcony × ფასი)
+    const revenue = gross * v.sellable * balMult * v.price;
+    const garage = v.land * 0.3 / 40 * 10000;       // გარაჟის შემოსავალი (ორიგინალი)
+
+    // ხარჯები
+    const cProject   = gross * 15 * balMult;        // პროექტი
+    const cTech       = aptCount * 1200 / v.fx;     // ტექნიკური პირობა
+    const cStruct     = gross * balMult * v.cstruct;// კარკასი
+    const cYard       = v.land * 0.7 * 20;          // ეზო (1-0.3)
+    const cBasement   = v.land * 0.3 * 250;         // სარდაფი
+    const cFinish     = gross * balMult * v.cfinish;// შიდა/საერთო მოწყობა
+    const cMkt        = revenue * v.mkt/100;        // მარკეტინგი
+    const cCont       = cStruct * v.cont/100;       // კონტინგენცია
+
+    const costItems = [
+      ['მიწა', v.landprice],
+      ['პროექტი', cProject],
+      ['ტექნიკური პირობა', cTech],
+      ['მშენებლობა (კარკასი)', cStruct],
+      ['ეზო', cYard],
+      ['სარდაფი', cBasement],
+      ['შიდა/საერთო მოწყობა', cFinish],
+      ['მარკეტინგი', cMkt],
+      ['კონტინგენცია', cCont],
+    ];
+    const totalCost = costItems.reduce((s,[,x])=>s+x,0);
+
+    // დღგ
+    const vatP = (revenue + garage) * (v.vat/100) * -1;        // გასაყიდი დღგ
+    const vatBase = cProject + cTech + cStruct + cYard + cBasement + cFinish - cStruct/2;
+    const vatR = vatBase * (v.vat/100);                        // ჩასათვლელი დღგ
+
+    const ebitda = revenue + garage - totalCost;
+    const ebitdaVat = ebitda + vatP + vatR;
+    const profitTax = ebitdaVat * (v.ptax/100) * -1;
+    const netIncome = ebitdaVat + profitTax;
+    const margin = revenue ? netIncome / revenue * 100 : 0;
+
+    // === RENDER KPIs ===
+    $('r-rev').textContent = fmt(revenue);
+    $('r-rev-sub').textContent = '+ გარაჟი ' + fmt(garage);
+    $('r-cost').textContent = fmt(totalCost);
+    $('r-cost-sub').textContent = fmtN(gross) + ' კვ.მ ბრუტო';
+    $('r-net').textContent = fmt(netIncome);
+
+    const mcolor = margin >= 15 ? 'var(--accent)' : margin >= 5 ? 'var(--warn)' : 'var(--neg)';
+    $('r-margin').innerHTML = '<span class="margin-badge" style="background:'+mcolor+'22;color:'+mcolor+'">მარჟა ' + margin.toFixed(1) + '%</span>';
+    $('r-net').style.color = netIncome >= 0 ? 'var(--accent)' : 'var(--neg)';
+
+    // === AREA TABLE ===
+    $('t-area').innerHTML = [
+      ['მთლიანი ბრუტო ფართი', fmtN(gross) + ' კვ.მ'],
+      ['გასაყიდი ფართი (ბინები)', fmtN(sellableArea) + ' კვ.მ'],
+      ['აივნებით (×' + balMult.toFixed(2) + ')', fmtN(sellableArea*balMult) + ' კვ.მ'],
+      ['ბინის საშ. ზომა', fmtN(v.aptsize) + ' კვ.მ'],
+      ['ბინების რაოდენობა', '≈ ' + aptCount + ' ბინა'],
+    ].map(([a,b])=>`<tr><td>${a}</td><td class="num">${b}</td></tr>`).join('');
+
+    // === COST TABLE + BAR ===
+    const palette = ['#60a5fa','#818cf8','#a78bfa','#f472b6','#fb7185','#fbbf24','#34d399','#4ade80','#94a3b8'];
+    $('t-cost').innerHTML = costItems.map(([a,x],i)=>{
+      const pct = totalCost ? (x/totalCost*100) : 0;
+      return `<tr><td><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${palette[i]};margin-right:7px"></span>${a}</td><td class="num">${fmt(x)}</td><td class="num" style="color:var(--muted)">${pct.toFixed(1)}%</td></tr>`;
+    }).join('') + `<tr class="total"><td>სულ ხარჯი</td><td class="num">${fmt(totalCost)}</td><td class="num">100%</td></tr>`;
+
+    $('cost-bar').innerHTML = costItems.map(([,x],i)=>{
+      const pct = totalCost ? (x/totalCost*100) : 0;
+      return `<span style="width:${pct}%;background:${palette[i]}"></span>`;
+    }).join('');
+
+    // === P&L TABLE ===
+    const pl = [
+      ['შემოსავალი (ბინები + აივანი)', revenue, 'pos'],
+      ['გარაჟის შემოსავალი', garage, 'pos'],
+      ['სულ ხარჯი', -totalCost, 'neg'],
+      ['EBITDA', ebitda, ebitda>=0?'pos':'neg', true],
+      ['გასაყიდი დღგ', vatP, 'neg'],
+      ['ჩასათვლელი დღგ', vatR, 'pos'],
+      ['EBITDA დღგ-ის შემდეგ', ebitdaVat, ebitdaVat>=0?'pos':'neg', true],
+      ['მოგების + დივიდენდის გადასახადი', profitTax, 'neg'],
+      ['წმინდა მოგება', netIncome, netIncome>=0?'pos':'neg', true],
+    ];
+    $('t-pl').innerHTML = pl.map(([a,x,cls,tot])=>{
+      const c = x>=0 ? 'row-pos' : 'row-neg';
+      return `<tr class="${tot?'total':''}"><td>${a}</td><td class="num ${c}">${fmt(x)}</td></tr>`;
+    }).join('');
+
+    // === VERDICT ===
+    let verdict;
+    if (margin >= 15) verdict = `<b>ჯანსაღი მარჟა (${margin.toFixed(1)}%).</b> პროექტი ამ პარამეტრებზე მომგებიანია. სასურველია მაინც დაამატო ფინანსური ხარჯი (სესხის %), თუ დაფინანსება ნასესხებია.`;
+    else if (margin >= 5) verdict = `<b>მჭიდრო მარჟა (${margin.toFixed(1)}%).</b> მომგებიანია, მაგრამ რისკი მაღალია — ფასის ან ხარჯის მცირე ცვლილება ნულში გადაიყვანს. განიხილე ფასის ზრდა ან ხარჯის ოპტიმიზაცია.`;
+    else if (margin >= 0) verdict = `<b>კრიტიკულად დაბალი მარჟა (${margin.toFixed(1)}%).</b> პრაქტიკულად ნულოვანი მომგებიანობა — ფინანსური და გაუთვალისწინებელი ხარჯების შემდეგ სავარაუდოდ წამგებიანი. საჭიროა ფასის ზრდა ან მიწის/ხარჯის შემცირება.`;
+    else verdict = `<b>წამგებიანი (${margin.toFixed(1)}%).</b> ამ პარამეტრებზე პროექტი ზარალშია. გაზარდე გასაყიდი ფასი, შეამცირე მიწის ფასი ან ხარჯის ნორმები.`;
+    $('verdict').innerHTML = verdict;
+  }
+
+  ids.forEach(i => $(i).addEventListener('input', calc));
+  calc();
+</script>
+</body>
+</html>
